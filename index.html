@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>禾木小館｜訂位系統原型</title>
+<meta name="description" content="禾木小館線上訂位原型：查看菜單低消、桌型容量，選擇日期、人數、時段與桌型完成訂位流程。">
+<style>
+  :root{--bg:#fbf7f1;--ink:#2d2621;--muted:#6f6359;--green:#2f5d4b;--green-soft:#e3efe9;--accent:#c0612b;--line:#e0d6c8;--card:#fff;--warn:#fff4d6;--warn-line:#e7c867;--gray:#ece7e0}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+  .proto{position:sticky;top:0;z-index:20;background:var(--warn);border-bottom:1px solid var(--warn-line);text-align:center;padding:6px 12px;font-size:.88rem}
+  header.site{background:var(--green);color:#fff}
+  header.site .bar{max-width:1000px;margin:0 auto;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+  header.site strong{letter-spacing:2px;font-size:1.1rem}
+  nav a{color:#fff;text-decoration:none;margin-left:14px;font-size:.92rem}
+  section{padding:56px 20px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h2{font-size:1.5rem;margin-bottom:6px}
+  h2 .no{display:inline-block;background:var(--green);color:#fff;border-radius:50%;width:1.7em;height:1.7em;text-align:center;line-height:1.7em;font-size:.8em;margin-right:8px}
+  .sub{color:var(--muted);margin-bottom:22px}
+  .alt{background:#f3ece1}
+  #home{background:var(--green);color:#fff;text-align:center;padding:84px 20px}
+  #home h1{font-size:2.4rem;letter-spacing:4px}
+  #home .type{margin:8px 0;color:#cfe3d9}
+  #home p.slogan{font-size:1.1rem;margin:14px 0 26px}
+  .btn{display:inline-block;background:var(--accent);color:#fff;border:0;border-radius:6px;padding:12px 30px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .card h3{color:var(--green);margin-bottom:6px}
+  .price{font-weight:700;color:var(--accent)}
+  .card ul{list-style:none}
+  .card li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .card li:last-child{border:0}
+  .note{background:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:12px 16px;margin-top:16px;font-size:.92rem}
+  .tag{display:inline-block;font-size:.78rem;padding:1px 10px;border-radius:12px;background:var(--green-soft);color:var(--green);margin-right:4px}
+  .tag.no{background:#f6e3dc;color:#a4411a}
+  /* picker */
+  .picker{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  label.l{display:block;font-weight:700;margin-bottom:4px;font-size:.95rem}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  textarea{resize:vertical}
+  .hint{font-size:.84rem;color:var(--muted);margin-top:4px}
+  .step{margin-top:20px}
+  .step h4{margin-bottom:8px}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+  .slot{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:10px 4px;font:inherit;font-weight:700;cursor:pointer;text-align:center}
+  .slot small{display:block;font-weight:400;font-size:.78rem;color:var(--muted)}
+  .slot:hover{background:var(--green-soft)}
+  .slot.sel{background:var(--green);color:#fff}
+  .slot.sel small{color:#dcebe4}
+  .slot:disabled{background:var(--gray);border-color:var(--gray);color:#a39a90;cursor:not-allowed}
+  .types{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .type{display:block;border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;background:#fff}
+  .type input{width:auto;margin-right:6px}
+  .type.off{background:var(--gray);color:#a39a90;cursor:not-allowed}
+  .type.on{border-color:var(--green);background:var(--green-soft)}
+  .type small{display:block;color:var(--muted);margin-left:22px}
+  .empty{color:var(--muted);background:var(--gray);border-radius:8px;padding:12px 14px}
+  /* form */
+  #formBox{display:none}
+  .summary{background:var(--green-soft);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-weight:700}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0}
+  .chips label{font-size:.92rem;display:flex;align-items:center;gap:4px}
+  .chips input{width:auto}
+  .err{color:#b3261e;font-size:.84rem;display:none}
+  .recap{background:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:12px 14px;margin:16px 0 10px;font-size:.9rem}
+  .recap ul{margin:4px 0 8px 18px}
+  .recap label{display:flex;gap:8px;align-items:flex-start;font-weight:700}
+  .recap input{width:auto;margin-top:5px}
+  /* rules */
+  ol.rules{margin-left:22px}
+  ol.rules li{margin-bottom:8px}
+  /* confirm */
+  #confirm{display:none}
+  .okbox{background:#fff;border:2px solid var(--green);border-radius:12px;padding:22px}
+  .badge{display:inline-block;background:var(--green);color:#fff;border-radius:20px;padding:2px 16px;font-weight:700}
+  .rid{font-size:1.8rem;font-weight:700;letter-spacing:2px;margin:10px 0;color:var(--green)}
+  dl.info{display:grid;grid-template-columns:7em 1fr;gap:6px 10px}
+  dt{color:var(--muted)}
+  pre{background:#27302c;color:#d8efe4;border-radius:8px;padding:14px;overflow:auto;font-size:.8rem;line-height:1.55;max-height:420px}
+  details summary{cursor:pointer;font-weight:700;margin-bottom:10px}
+  footer{text-align:center;padding:20px;font-size:.85rem;color:var(--muted)}
+  @media(max-width:640px){
+    section{padding:40px 16px}
+    #home h1{font-size:1.9rem}
+    .fields,.row2{grid-template-columns:1fr 1fr}
+    .row2.stack{grid-template-columns:1fr}
+    nav a{margin:0 10px 0 0}
+    .picker{padding:14px}
+    dl.info{grid-template-columns:6em 1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="proto" role="note">⚠ 這是訂位系統「原型」：未串接正式後台，名額為示範資料，送出的資料不會真的被店家收到。</div>
+
+<header class="site">
+  <div class="bar">
+    <strong>禾木小館</strong>
+    <nav>
+      <a href="#menu">菜單低消</a><a href="#tables">桌型</a><a href="#picker">訂位</a><a href="#rules">規則</a><a href="#model">資料模型</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- 1 首頁 -->
+<section id="home">
+  <h1>禾木小館</h1>
+  <p class="type">台式創意料理・家庭聚餐・小酌</p>
+  <p class="slogan">用在地食材，慢慢煮一頓好好吃的飯。</p>
+  <a class="btn" href="#picker">立即訂位</a>
+</section>
+
+<!-- 2 菜單與低消 -->
+<section id="menu">
+  <div class="wrap">
+    <h2><span class="no">2</span>菜單與低消</h2>
+    <p class="sub">以下為示範資料。</p>
+    <div class="grid">
+      <article class="card"><h3>招牌菜</h3>
+        <ul><li>三杯嫩雞<span class="price">NT$320</span></li><li>蔥爆牛小排<span class="price">NT$420</span></li><li>剝皮辣椒雞湯<span class="price">NT$280</span></li></ul></article>
+      <article class="card"><h3>套餐</h3>
+        <ul><li>雙人套餐（4 道）<span class="price">NT$980</span></li><li>家庭四人套餐（6 道）<span class="price">NT$1,780</span></li><li>包廂宴席（8 道，6 人起）<span class="price">NT$3,600</span></li></ul></article>
+      <article class="card"><h3>低消與服務費</h3>
+        <ul><li>一般席位<span class="price">每人 NT$500</span></li><li>包廂<span class="price">每人 NT$800</span></li><li>服務費<span class="price">10%</span></li></ul></article>
+    </div>
+    <p class="note">低消以餐點與飲品計算，不含服務費；兒童（未滿 6 歲）可不計低消。</p>
+  </div>
+</section>
+
+<!-- 3 桌型說明 -->
+<section id="tables" class="alt">
+  <div class="wrap">
+    <h2><span class="no">3</span>桌型說明</h2>
+    <p class="sub">不同人數可選的桌型不同。</p>
+    <div class="grid" id="tableCards"></div>
+  </div>
+</section>
+
+<!-- 4 訂位選擇器 -->
+<section id="picker">
+  <div class="wrap">
+    <h2><span class="no">4</span>訂位選擇器</h2>
+    <p class="sub">依序選日期、人數、時段，再選桌型。灰色時段代表額滿或已過。</p>
+    <div class="picker">
+      <div class="fields">
+        <div><label class="l" for="date">日期</label><input type="date" id="date"></div>
+        <div><label class="l" for="party">人數</label><select id="party"></select></div>
+      </div>
+      <p class="hint" id="dateHint"></p>
+      <div class="step"><h4>時段</h4><div id="slotArea"></div></div>
+      <div class="step" id="typeStep" style="display:none"><h4>可訂桌型</h4><div class="types" id="typeArea"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 訂位表單 -->
+<section id="form" class="alt">
+  <div class="wrap" id="formBox">
+    <h2><span class="no">5</span>訂位資料</h2>
+    <form id="resForm" novalidate>
+      <div class="summary" id="summary"></div>
+      <div class="row2">
+        <div><label class="l" for="name">姓名</label><input id="name" autocomplete="name"><div class="err" id="eName">請填寫姓名</div></div>
+        <div><label class="l" for="mobile">手機</label><input id="mobile" type="tel" inputmode="numeric" placeholder="0912345678" autocomplete="tel"><div class="err" id="eMobile">請輸入 10 碼手機</div></div>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div><label class="l" for="party2">人數</label><input id="party2" readonly></div>
+        <div><label class="l" for="chair">兒童椅</label>
+          <select id="chair"><option value="0">不需要</option><option value="1">1 張</option><option value="2">2 張</option></select></div>
+      </div>
+      <label class="l" style="margin-top:12px">特殊需求</label>
+      <div class="chips" id="tagArea"></div>
+      <textarea id="note" rows="2" placeholder="其他備註（選填）"></textarea>
+
+      <div class="recap">
+        <strong>送出前請再確認訂位規則：</strong>
+        <ul>
+          <li>保留座位 <b>10 分鐘</b>，逾時可能釋出。</li>
+          <li>用餐前 <b>24 小時</b>前可免費取消或改期。</li>
+          <li>本次低消約 <b id="minTotal"></b>（另加 10% 服務費）。</li>
+        </ul>
+        <label><input type="checkbox" id="agree"> 我已閱讀並同意訂位規則</label>
+        <div class="err" id="eAgree">請先勾選同意訂位規則</div>
+      </div>
+      <button class="btn" type="submit">送出訂位</button>
+    </form>
+  </div>
+</section>
+
+<!-- 6 訂位規則 -->
+<section id="rules">
+  <div class="wrap">
+    <h2><span class="no">6</span>訂位規則</h2>
+    <ol class="rules">
+      <li><b>保留時間：</b>座位保留 10 分鐘，逾時未到且未聯絡，座位可能釋出。</li>
+      <li><b>取消期限：</b>用餐前 24 小時前可免費取消或改期；之後請來電告知。</li>
+      <li><b>未到處理：</b>無故未到者記錄一次，累計兩次暫停線上訂位；包廂以預估低消 50% 收取。（示意規則）</li>
+      <li><b>低消規則：</b>一般席位每人 NT$500，包廂每人 NT$800，另加 10% 服務費。</li>
+      <li><b>併桌：</b>二人桌、四人桌最多併 2 桌；吧台與包廂不可併桌。</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 7 確認區 -->
+<section id="confirm" class="alt">
+  <div class="wrap">
+    <h2><span class="no">7</span>訂位確認</h2>
+    <div class="okbox">
+      <span class="badge">已確認</span>
+      <span class="hint"> 原型示範，並非真實訂位</span>
+      <div class="rid" id="rid"></div>
+      <dl class="info" id="cinfo"></dl>
+      <p class="note">取消方式：用餐前 24 小時前，請來電 04-0000-0000 並告知訂位編號，或回覆確認簡訊「取消」。（原型中可按下方按鈕模擬取消）</p>
+      <p style="margin-top:14px"><button class="btn ghost" id="cancelBtn" type="button">模擬取消此訂位</button> <a class="btn" href="#picker" id="againBtn">再訂一筆</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- 資料模型 -->
+<section id="model">
+  <div class="wrap">
+    <h2>資料模型（教學示範）</h2>
+    <p class="sub">頁面實際使用以下物件運作：TableType、TimeSlot、CapacityRule、SpecialRequest、Reservation。</p>
+    <details open><summary>展開／收合</summary>
+      <pre id="modelDump"></pre>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer>© 2026 禾木小館（虛構店家）｜訂位系統原型・教學用途</footer>
+
+<script>
+(function(){
+  var $ = function(s){return document.querySelector(s)};
+
+  // ===== 資料模型 =====
+  var TableType = [
+    {id:'bar',  name:'吧台',   cap:2,  min:1, total:4, canMerge:false, desc:'1–2 位，適合小酌、單人用餐，不可併桌'},
+    {id:'two',  name:'二人桌', cap:2,  min:1, total:6, canMerge:true,  desc:'2 位；3–4 位可併 2 桌'},
+    {id:'four', name:'四人桌', cap:4,  min:1, total:5, canMerge:true,  desc:'4 位；5–8 位可併 2 桌'},
+    {id:'room', name:'包廂',   cap:10, min:5, total:2, canMerge:false, desc:'5–10 位，獨立空間，不可併桌，每人低消 NT$800'}
+  ];
+  var TimeSlot = [
+    {id:'L1', label:'11:30', period:'午餐', hour:11.5},
+    {id:'L2', label:'13:00', period:'午餐', hour:13},
+    {id:'D1', label:'17:30', period:'晚餐', hour:17.5},
+    {id:'D2', label:'19:00', period:'晚餐', hour:19},
+    {id:'D3', label:'20:30', period:'晚餐', hour:20.5}
+  ];
+  var CapacityRule = {
+    maxMergeTables:2, holdMinutes:10, cancelHoursBefore:24, serviceFeeRate:0.1,
+    minSpendPerPerson:{general:500, room:800}, maxChildChairs:2, maxParty:10,
+    closedWeekday:1 /* 週一公休 */
+  };
+  var SpecialRequest = {childChairs:0, tags:[], note:''};
+  var SPECIAL_TAGS = ['素食','食物過敏','慶生','輪椅／嬰兒車'];
+  var reservations = [];   // Reservation[]
+  var booked = {};         // 已被預約（示範用，只存在記憶體）
+  var state = {date:null, party:2, slot:null, type:null};
+
+  // ===== 工具 =====
+  function hash(s){var x=0;for(var i=0;i<s.length;i++)x=(x*33+s.charCodeAt(i))>>>0;return x}
+  function pad(n){return n<10?'0'+n:''+n}
+  function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function parseDate(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+  function wk(d){return '日一二三四五六'.charAt(d.getDay())}
+  function typeById(id){return TableType.filter(function(t){return t.id===id})[0]}
+  function slotById(id){return TimeSlot.filter(function(t){return t.id===id})[0]}
+
+  // CapacityRule：某人數可用哪些桌型、需要幾桌
+  function options(p){
+    var out=[];
+    TableType.forEach(function(t){
+      if(t.id==='room'){ if(p>=t.min&&p<=t.cap) out.push({t:t,need:1}); return; }
+      if(t.id==='bar'){ if(p<=2) out.push({t:t,need:1}); return; }
+      var need=Math.ceil(p/t.cap);
+      if(need===1||(t.canMerge&&need<=CapacityRule.maxMergeTables)) out.push({t:t,need:need});
+    });
+    return out;
+  }
+  // 剩餘桌數（示範：由日期+時段+桌型決定，再扣掉本頁已訂）
+  function left(date,slotId,typeId){
+    var t=typeById(typeId);
+    var base=hash(date+slotId+typeId)%(t.total+1);
+    return Math.max(0, base-(booked[date+'|'+slotId+'|'+typeId]||0));
+  }
+  function groups(date,slotId,o){return Math.floor(left(date,slotId,o.t.id)/o.need)}
+
+  // ===== 桌型卡片 =====
+  var tc=$('#tableCards');
+  TableType.forEach(function(t){
+    var d=document.createElement('article');d.className='card';
+    d.innerHTML='<h3>'+t.name+'</h3><p>'+t.desc+'</p><p style="margin-top:8px"><span class="tag">共 '+t.total+' 桌</span><span class="tag '+(t.canMerge?'':'no')+'">'+(t.canMerge?'可併桌':'不可併桌')+'</span></p>';
+    tc.appendChild(d);
+  });
+
+  // ===== 選擇器 =====
+  var dateEl=$('#date'),partyEl=$('#party');
+  for(var i=1;i<=CapacityRule.maxParty;i++){var o=document.createElement('option');o.value=i;o.textContent=i+' 位';partyEl.appendChild(o)}
+  partyEl.value='2';
+  var today=new Date(),max=new Date();max.setDate(max.getDate()+30);
+  dateEl.min=ymd(today);dateEl.max=ymd(max);
+  var first=new Date();while(first.getDay()===CapacityRule.closedWeekday)first.setDate(first.getDate()+1);
+  dateEl.value=ymd(first);
+
+  function resetBelow(){state.slot=null;state.type=null;$('#typeStep').style.display='none';$('#formBox').style.display='none'}
+
+  function renderSlots(){
+    var area=$('#slotArea');area.innerHTML='';
+    state.date=dateEl.value;state.party=+partyEl.value;
+    $('#dateHint').textContent='';
+    if(!state.date){area.innerHTML='<div class="empty">請先選擇日期</div>';return}
+    var d=parseDate(state.date);
+    if(d.getDay()===CapacityRule.closedWeekday){area.innerHTML='<div class="empty">週一公休，請改選其他日期</div>';return}
+    var opts=options(state.party);
+    $('#dateHint').textContent='目前選擇：'+state.date+'（週'+wk(d)+'）'+state.party+' 位，可用桌型：'+opts.map(function(x){return x.t.name+(x.need>1?'（併 '+x.need+' 桌）':'')}).join('、');
+    var now=new Date();
+    var wrap=document.createElement('div');wrap.className='slots';
+    TimeSlot.forEach(function(s){
+      var sum=0;opts.forEach(function(x){sum+=groups(state.date,s.id,x)});
+      var h=Math.floor(s.hour),m=Math.round((s.hour-h)*60);
+      var past=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m)<=now;
+      var b=document.createElement('button');b.type='button';b.className='slot';
+      b.innerHTML=s.label+'<small>'+s.period+'・'+(past?'已過時段':sum===0?'額滿':'剩 '+sum+' 組')+'</small>';
+      if(past||sum===0){b.disabled=true}
+      else{
+        if(state.slot===s.id)b.classList.add('sel');
+        b.addEventListener('click',function(){state.slot=s.id;state.type=null;$('#formBox').style.display='none';renderSlots();renderTypes()});
+      }
+      wrap.appendChild(b);
+    });
+    area.appendChild(wrap);
+  }
+
+  function renderTypes(){
+    var area=$('#typeArea');area.innerHTML='';
+    if(!state.slot){$('#typeStep').style.display='none';return}
+    $('#typeStep').style.display='block';
+    options(state.party).forEach(function(x){
+      var g=groups(state.date,state.slot,x),off=g===0;
+      var lab=document.createElement('label');lab.className='type'+(off?' off':'')+(state.type===x.t.id?' on':'');
+      lab.innerHTML='<input type="radio" name="ttype" value="'+x.t.id+'"'+(off?' disabled':'')+(state.type===x.t.id?' checked':'')+'>'+x.t.name+(x.need>1?'（併 '+x.need+' 桌）':'')+'<small>'+(off?'此桌型已額滿':'剩 '+g+' 組')+'</small>';
+      if(!off)lab.querySelector('input').addEventListener('change',function(){state.type=x.t.id;renderTypes();openForm(x)});
+      area.appendChild(lab);
+    });
+  }
+
+  function openForm(x){
+    var d=parseDate(state.date),s=slotById(state.slot);
+    $('#summary').textContent=state.date+'（週'+wk(d)+'）'+s.label+'｜'+state.party+' 位｜'+x.t.name+(x.need>1?'（併 '+x.need+' 桌）':'');
+    $('#party2').value=state.party+' 位';
+    var per=x.t.id==='room'?CapacityRule.minSpendPerPerson.room:CapacityRule.minSpendPerPerson.general;
+    $('#minTotal').textContent='NT$'+(per*state.party).toLocaleString();
+    $('#formBox').style.display='block';
+    $('#formBox').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  dateEl.addEventListener('change',function(){resetBelow();renderSlots()});
+  partyEl.addEventListener('change',function(){resetBelow();renderSlots()});
+
+  // 特殊需求勾選
+  var ta=$('#tagArea');
+  SPECIAL_TAGS.forEach(function(t){
+    var l=document.createElement('label');l.innerHTML='<input type="checkbox" value="'+t+'"> '+t;ta.appendChild(l);
+  });
+
+  // ===== 送出 =====
+  $('#resForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=$('#name').value.trim(),mobile=$('#mobile').value.replace(/[\s-]/g,'');
+    var okN=name.length>0,okM=/^09\d{8}$/.test(mobile),okA=$('#agree').checked;
+    $('#eName').style.display=okN?'none':'block';
+    $('#eMobile').style.display=okM?'none':'block';
+    $('#eAgree').style.display=okA?'none':'block';
+    if(!(okN&&okM&&okA&&state.slot&&state.type))return;
+
+    var opt=options(state.party).filter(function(x){return x.t.id===state.type})[0];
+    if(groups(state.date,state.slot,opt)<1){alert('此桌型剛被訂走，請重新選擇。');renderSlots();renderTypes();return}
+    var tags=[].slice.call(document.querySelectorAll('#tagArea input:checked')).map(function(c){return c.value});
+    var req=Object.assign({},SpecialRequest,{childChairs:+$('#chair').value,tags:tags,note:$('#note').value.trim()});
+    var key=state.date+'|'+state.slot+'|'+state.type;
+    booked[key]=(booked[key]||0)+opt.need;
+    var res={
+      id:'R'+state.date.replace(/-/g,'')+'-'+(1000+Math.floor(Math.random()*9000)),
+      date:state.date,slotId:state.slot,party:state.party,tableTypeId:state.type,tablesUsed:opt.need,
+      customer:{name:name,mobile:mobile},specialRequest:req,status:'confirmed (prototype)',
+      _key:key
+    };
+    reservations.push(res);showConfirm(res);
+    $('#resForm').reset();$('#formBox').style.display='none';
+    resetBelow();renderSlots();dumpModel(res);
+  });
+
+  function showConfirm(r){
+    var d=parseDate(r.date),s=slotById(r.slotId),t=typeById(r.tableTypeId);
+    $('#rid').textContent=r.id;
+    var info=$('#cinfo');info.innerHTML='';
+    var rows=[['姓名',r.customer.name],['日期',r.date+'（週'+wk(d)+'）'],['時段',s.label+'（'+s.period+'）'],['人數',r.party+' 位'],
+      ['桌型',t.name+(r.tablesUsed>1?'（併 '+r.tablesUsed+' 桌）':'')],
+      ['特殊需求',(r.specialRequest.childChairs?'兒童椅 '+r.specialRequest.childChairs+' 張；':'')+(r.specialRequest.tags.join('、')||'')+(r.specialRequest.note?' '+r.specialRequest.note:'')||'無']];
+    rows.forEach(function(x){var a=document.createElement('dt'),b=document.createElement('dd');a.textContent=x[0];b.textContent=x[1]||'無';info.appendChild(a);info.appendChild(b)});
+    $('#confirm').style.display='block';
+    $('#confirm').dataset.rid=r.id;
+    $('#confirm').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  $('#cancelBtn').addEventListener('click',function(){
+    var id=$('#confirm').dataset.rid;
+    var i=reservations.map(function(r){return r.id}).indexOf(id);
+    if(i>-1){var r=reservations[i];booked[r._key]=Math.max(0,(booked[r._key]||0)-r.tablesUsed);reservations.splice(i,1)}
+    $('#confirm').style.display='none';renderSlots();dumpModel();
+    $('#picker').scrollIntoView({behavior:'smooth'});
+  });
+
+  // ===== 資料模型輸出 =====
+  function dumpModel(last){
+    var sample=last||reservations[reservations.length-1]||{note:'尚未產生訂位；送出表單後，這裡會顯示最新一筆 Reservation'};
+    var copy=JSON.parse(JSON.stringify(sample));delete copy._key;
+    $('#modelDump').textContent=
+      '// TableType[]\n'+JSON.stringify(TableType,null,1)+
+      '\n\n// TimeSlot[]\n'+JSON.stringify(TimeSlot,null,1)+
+      '\n\n// CapacityRule\n'+JSON.stringify(CapacityRule,null,1)+
+      '\n\n// SpecialRequest（預設值與可選標籤）\n'+JSON.stringify({default:SpecialRequest,tags:SPECIAL_TAGS},null,1)+
+      '\n\n// Reservation（最新一筆）\n'+JSON.stringify(copy,null,1);
+  }
+
+  renderSlots();dumpModel();
+})();
+</script>
+</body>
+</html>
